@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Do You Know Me?</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body {
+  margin:0;
+  padding:0;
+  font-family:"Segoe UI",sans-serif;
+  background:#fefefe;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+  overflow:hidden;
+  color:#111;
+}
+.app {
+  background:#ffffffcc;
+  padding:25px 30px;
+  border-radius:25px;
+  width:360px;
+  max-width:95%;
+  box-shadow:0 10px 30px rgba(0,0,0,0.2);
+  text-align:center;
+  position:relative;
+  z-index:10;
+}
+h1 {color:#6b21a8;margin-bottom:20px;}
+button {
+  margin-top:15px;
+  padding:12px 20px;
+  border:none;
+  border-radius:12px;
+  background:#6b21a8;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+  transition:0.3s;
+  box-shadow:0 0 8px #6b21a8;
+}
+button:hover {background:#9333ea;box-shadow:0 0 16px #9333ea;}
+.question-card{
+  margin:10px 0;
+  padding:12px;
+  border-radius:12px;
+  background:#e0e0e0;
+  cursor:pointer;
+  transition:all 0.3s ease;
+  color:#111;
+}
+.question-card.selected{
+  background:#6b21a8;
+  color:white;
+  box-shadow:0 0 10px #6b21a8;
+}
+.question-card:hover{transform:scale(1.05);}
+.result {
+  margin-top:15px;
+  font-size:18px;
+  font-weight:bold;
+  text-shadow:0 0 6px #6b21a8;
+}
+#emoji{font-size:36px;margin-top:5px;}
+.confetti, .heart, .love-letter, .teddy{
+  position:absolute;
+  pointer-events:none;
+  animation:fall linear forwards;
+}
+.confetti{width:10px;height:10px;}
+.heart{width:20px;height:20px; background:red; clip-path: polygon(50% 0%,61% 15%,75% 15%,85% 25%,85% 50%,50% 100%,15% 50%,15% 25%,25% 15%,39% 15%);}
+.love-letter{width:15px;height:15px;background:pink;clip-path:polygon(0 0,100% 0,100% 100%,0 100%);}
+.teddy{width:20px;height:20px;background:orange;border-radius:50%;}
+@keyframes fall{
+  0%{transform:translateY(0) rotate(0deg);}
+  100%{transform:translateY(400px) rotate(720deg);opacity:0;}
+}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <h1>Do You Know Me?</h1>
+  <div id="startScreen">
+    <p>Let's see how well you know Kenny!</p>
+    <button onclick="startQuiz()">Start</button>
+  </div>
+  <div id="quizScreen" style="display:none;">
+    <div id="questionText"></div>
+    <div id="answers"></div>
+    <button id="nextBtn" style="display:none;" onclick="nextQuestion()">Next</button>
+  </div>
+  <div id="resultScreen" style="display:none;">
+    <div class="result" id="finalMessage"></div>
+    <span id="emoji">🙂</span>
+    <div style="margin-top:10px;">
+      <button onclick="restartQuiz()">Try Again</button>
+      <button onclick="shareScore()">Share Score</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions=[
+  {q:"What is my full name?", options:["Adewale Kehinde","Ayomide Kehinde","Adekunle Kehinde","Adesina Kehinde", ], answer:[0]},
+  {q:"How old do you think I am?", options:["16","17","18","19","20","21"], answer:[2]},
+  {q:"Which month is Kenny born?", options:["January","April","June","December"], answer:[1]},
+  {q:"Which year I'm in?", options:["2005","2006","2007","2008"], answer:[2]},
+  {q:"Favorite color? (Just a guess)", options:["Black","Purple","White","Gold","Blue",], answer:[1]},
+  {q:"Favorite musicians? (Guess, if you want)", options:["Rema","Post Malone","Juice WRLD","Drake","Wizkid",  "None"], answer:[0]},
+  {q:"Favorite movie type?", options:["Horror","Comedy","Action","Romance"], answer:[0]},
+  {q:"What's my most played game?", options:["GTA 5","COD","Asphalt","Avatar", "Robbery Bob"], answer:[4]},
+  {q:"What day of the month is Kenny's birthday?", options:["5", "13", "6", "3", "4"], answer:[3]}
+];
+
+let currentQuestion=0;
+let score=0;
+let selectedOptions=[];
+
+const startScreen=document.getElementById("startScreen");
+const quizScreen=document.getElementById("quizScreen");
+const resultScreen=document.getElementById("resultScreen");
+const questionText=document.getElementById("questionText");
+const answers=document.getElementById("answers");
+const nextBtn=document.getElementById("nextBtn");
+const finalMessage=document.getElementById("finalMessage");
+const emoji=document.getElementById("emoji");
+
+function startQuiz(){
+  startScreen.style.display="none";
+  quizScreen.style.display="block";
+  currentQuestion=0;
+  score=0;
+  showQuestion();
+}
+
+function showQuestion(){
+  nextBtn.style.display="none";
+  selectedOptions=[];
+  const q=questions[currentQuestion];
+  questionText.textContent=q.q;
+  answers.innerHTML="";
+  q.options.forEach((opt,index)=>{
+    const btn=document.createElement("div");
+    btn.className="question-card";
+    btn.textContent=opt;
+    btn.onclick=()=>{
+      if(selectedOptions.includes(index)){
+        selectedOptions=selectedOptions.filter(i=>i!==index);
+        btn.classList.remove("selected");
+      } else {
+        selectedOptions.push(index);
+        btn.classList.add("selected");
+      }
+      nextBtn.style.display=selectedOptions.length>0 ? "block":"none";
+    };
+    answers.appendChild(btn);
+  });
+}
+
+function nextQuestion(){
+  const q=questions[currentQuestion];
+  if(q.answer.length>1){
+    let correctCount=0;
+    selectedOptions.forEach(i=>{
+      if(q.answer.includes(i)) correctCount+=1/q.answer.length;
+    });
+    score+=correctCount;
+  } else {
+    if(selectedOptions[0]===q.answer[0]) score+=1;
+  }
+
+  currentQuestion++;
+  if(currentQuestion<questions.length) showQuestion();
+  else showResult();
+}
+
+function showResult(){
+  quizScreen.style.display="none";
+  resultScreen.style.display="block";
+  const total=questions.length;
+  const scale10=Math.round((score/total)*10);
+  finalMessage.textContent=`Your score: ${scale10}/10`;
+  if(scale10===10){
+    emoji.textContent="❤️";
+    createFloatingEffects(50,true);
+  } else if(scale10>=7){
+    emoji.textContent="😊";
+    createFloatingEffects(30,false);
+  } else{
+    emoji.textContent="🙂";
+  }
+}
+
+function restartQuiz(){
+  currentQuestion=0;
+  score=0;
+  selectedOptions=[];
+  resultScreen.style.display="none";
+  startScreen.style.display="block";
+}
+
+// Floating hearts, letters, teddies
+function createFloatingEffects(amount,love=false){
+  const appDiv=document.getElementById("app");
+  const types=['confetti','heart','love-letter','teddy'];
+  for(let i=0;i<amount;i++){
+    const el=document.createElement("div");
+    const type = love ? 'heart' : types[Math.floor(Math.random()*types.length)];
+    el.className=type;
+    el.style.left=Math.random()*appDiv.offsetWidth+"px";
+    el.style.background = type==='confetti' ? `hsl(${Math.random()*360},70%,60%)` : el.style.background;
+    el.style.animationDuration=(1+Math.random()*2)+"s";
+    appDiv.appendChild(el);
+    setTimeout(()=>el.remove(),2500);
+  }
+}
+
+// Share score as live clickable URL
+function shareScore(){
+  const total=questions.length;
+  const scale10=Math.round((score/total)*10);
+  const htmlContent=document.documentElement.outerHTML.replace('</body>',`<script>alert('Score: ${scale10}/10');<\/script></body>`);
+  const encoded=encodeURIComponent(htmlContent);
+  const dataUrl=`data:text/html;charset=utf-8,${encoded}`;
+  prompt("Copy and share this link with Kenny:", dataUrl);
+}
+</script>
+
+</body>
+</html>
